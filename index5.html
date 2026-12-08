@@ -1,0 +1,723 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>イベントタイムライン</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px 16px 40px;
+  background: #f3f4f6;
+  color: #111827;
+  font-family: system-ui, sans-serif;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+
+header { margin-bottom: 22px; }
+
+h1 {
+  font-size: 23px;
+  margin: 0 0 5px;
+}
+
+.subtitle {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.panel {
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 3px 12px #00000008;
+}
+
+.time-display {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.time-display .time {
+  font-size: 38px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-display .date {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.slider {
+  width: 100%;
+  accent-color: #6366f1;
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.control-btn {
+  flex: 1;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.control-btn:active { transform: scale(.97); }
+
+.search {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 16px;
+  outline: none;
+}
+
+.search:focus {
+  border-color: #6366f1;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+
+.event {
+  position: relative;
+  background: white;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #00000008;
+  transition: .2s;
+}
+
+.event.active {
+  border-color: #6366f1;
+  background: #eef2ff;
+}
+
+.event.past { opacity: .55; }
+
+.event-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.artist {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tag {
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tag.tokuten {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.event-time {
+  font-size: 21px;
+  font-weight: 800;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.status {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.empty {
+  padding: 30px 10px;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.summary {
+  color: #6b7280;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.filter-btn {
+  font-size: 12px;
+  padding: 12px 5px;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.filter-btn.active {
+  background: #6366f1;
+  color: white;
+}      
+
+.type-btn {
+  font-size: 12px;
+  padding: 12px 5px;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.type-btn.active {
+  background: #6366f1;
+  color: white;
+}
+      
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>🎤 イベントタイムライン</h1>
+  <div class="subtitle">2026年12月5日（土）</div>
+</header>
+
+<section class="panel">
+  <div class="time-display">
+    <div class="date">選択中の時刻</div>
+    <div class="time" id="timeDisplay">14:30</div>
+  </div>
+
+  <input
+    type="range"
+    class="slider"
+    id="timeSlider"
+    min="0"
+    max="1440"
+    value="870"
+    step="5"
+  >
+
+  <div class="timeline-labels">
+    <span>00:00</span>
+    <span>06:00</span>
+    <span>12:00</span>
+    <span>18:00</span>
+    <span>24:00</span>
+  </div>
+
+  <div class="controls">
+    <button class="control-btn" id="back">−15分</button>
+    <button class="control-btn" id="now">現在時刻に戻る</button>
+    <button class="control-btn" id="forward">＋15分</button>
+  </div>
+
+  <div class="summary" id="timeSummary"></div>
+</section>
+
+<section class="panel">
+  <div class="section-title">🔎 出演者検索</div>
+  <select class="search" id="search">
+  <option value="">すべての出演者</option>
+</select>
+</section>
+
+
+
+<!-- イベント種類 -->
+<section class="panel">
+  <div class="section-title">🎤 イベント種類</div>
+
+  <div class="controls">
+    <button class="control-btn type-btn active"
+            data-type="all">全て表示</button>
+
+    <button class="control-btn type-btn"
+            data-type="live">🎤 LIVEのみ</button>
+
+    <button class="control-btn type-btn"
+            data-type="tokuten">🎁 特典会のみ</button>
+  </div>
+</section>
+
+<!-- 開催状況 -->
+<section class="panel">
+  <div class="section-title">📋 開催状況</div>
+
+  <div class="controls">
+    <button class="control-btn filter-btn active"
+            data-filter="all">全部表示</button>
+
+    <button class="control-btn filter-btn"
+            data-filter="active">開催中のみ</button>
+
+    <button class="control-btn filter-btn"
+            data-filter="hidePast">終了を非表示</button>
+  </div>
+</section>      
+      
+<div class="section-title">📅 スケジュール</div>
+
+<div id="loadStatus"
+     style="font-size:13px;color:#666;margin-bottom:12px;">
+  JSON読み込み待機中
+</div>
+
+<button id="reload" type="button"
+        onclick="loadSchedule()">
+  🔄 JSON再読み込み
+</button>
+
+<div id="eventList"></div>
+
+</div>
+
+<script>
+
+
+// ===================================
+// JSONデータ・初期設定
+// ===================================
+
+let schedule = [];
+
+let selectedTime = 0;
+
+// 開催状況
+let displayMode = "all";
+
+// イベント種類
+let typeMode = "all";
+
+// ===================================
+// HTML要素取得
+// ===================================
+
+const slider = document.getElementById("timeSlider");
+const timeDisplay = document.getElementById("timeDisplay");
+const eventList = document.getElementById("eventList");
+const search = document.getElementById("search");
+const timeSummary = document.getElementById("timeSummary");
+const loadStatus = document.getElementById("loadStatus");
+
+// ===================================
+// 時刻関連
+// ===================================
+
+function getCurrentMinutes() {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+function toMinutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatTime(minutes) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+
+  return String(h).padStart(2, "0") + ":" +
+         String(m).padStart(2, "0");
+}
+
+// ===================================
+// 時刻変更
+// ===================================
+
+function setTime(value) {
+  selectedTime = Math.max(0, Math.min(1439, value));
+
+  slider.value = selectedTime;
+  timeDisplay.textContent = formatTime(selectedTime);
+
+  render();
+}
+
+slider.addEventListener("input", e => {
+  setTime(Number(e.target.value));
+});
+
+document.getElementById("back").addEventListener("click", () => {
+  setTime(selectedTime - 15);
+});
+
+document.getElementById("forward").addEventListener("click", () => {
+  setTime(selectedTime + 15);
+});
+
+document.getElementById("now").addEventListener("click", () => {
+  setTime(getCurrentMinutes());
+});
+
+// ===================================
+// 表示切り替えボタン
+// ===================================
+
+document.querySelectorAll(".filter-btn").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    displayMode = button.dataset.filter;
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    render();
+  });
+
+});
+
+// ===================================
+// イベント種類切り替え
+// ===================================
+
+document.querySelectorAll(".type-btn").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    typeMode = button.dataset.type;
+
+    document.querySelectorAll(".type-btn").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    render();
+  });
+
+});
+
+// ===================================
+// 出演者プルダウン作成
+// ===================================
+
+function updateArtistSelect() {
+
+  const currentArtist = search.value;
+
+  const artists = [
+    ...new Set(schedule.map(event => event.artist))
+  ].sort();
+
+  search.innerHTML =
+    '<option value="">すべての出演者</option>';
+
+  artists.forEach(artist => {
+
+    const option = document.createElement("option");
+
+    option.value = artist;
+    option.textContent = artist;
+
+    search.appendChild(option);
+
+  });
+
+  if (artists.includes(currentArtist)) {
+    search.value = currentArtist;
+  }
+}
+
+// ===================================
+// 出演者検索
+// ===================================
+
+search.addEventListener("change", render);
+
+// ===================================
+// JSON読み込み
+// ===================================
+
+async function loadSchedule() {
+
+  try {
+
+    loadStatus.textContent = "JSON読み込み中...";
+
+    const jsonUrl = new URL(
+      "schedule.json",
+      window.location.href
+    );
+
+    jsonUrl.searchParams.set("t", Date.now());
+
+    const response = await fetch(jsonUrl.href, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTPエラー：" + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("JSON形式が正しくありません");
+    }
+
+    data.forEach((event, index) => {
+
+      if (
+        !event.artist ||
+        !event.start ||
+        !event.end ||
+        !event.stage ||
+        !event.type
+      ) {
+        throw new Error(
+          (index + 1) + "件目のデータが不完全です"
+        );
+      }
+
+    });
+
+    schedule = data;
+
+    updateArtistSelect();
+
+    loadStatus.textContent =
+      "✅ JSON読み込み成功：" + schedule.length + "件";
+
+    render();
+
+  } catch (error) {
+
+    console.error(error);
+
+    loadStatus.textContent =
+      "❌ 読み込み失敗：" + error.message;
+
+    eventList.textContent =
+      "JSONを読み込めませんでした。";
+
+    timeSummary.textContent = error.message;
+
+  }
+
+}
+
+// ===================================
+// スケジュール描画
+// ===================================
+
+function render() {
+
+  const keyword = search.value;
+
+  // 絞り込み
+  const filtered = schedule
+    .filter(event => {
+
+      // 出演者
+      if (
+        keyword !== "" &&
+        event.artist !== keyword
+      ) {
+        return false;
+      }
+
+      // LIVE・特典会
+      if (
+        typeMode !== "all" &&
+        event.type !== typeMode
+      ) {
+        return false;
+      }
+
+      const start = toMinutes(event.start);
+      const end = toMinutes(event.end);
+
+      const isActive =
+        selectedTime >= start &&
+        selectedTime < end;
+
+      const isPast =
+        selectedTime >= end;
+
+      // 開催状況
+      if (displayMode === "active" && !isActive) {
+        return false;
+      }
+
+      if (displayMode === "hidePast" && isPast) {
+        return false;
+      }
+
+      return true;
+
+    })
+    .sort((a, b) =>
+      toMinutes(a.start) - toMinutes(b.start)
+    );
+
+  // 表示エリアを初期化
+  eventList.innerHTML = "";
+
+  // 該当なし
+  if (filtered.length === 0) {
+
+    eventList.innerHTML =
+      '<div class="empty">該当する予定がありません</div>';
+
+    timeSummary.textContent =
+      schedule.length === 0
+        ? "予定データがありません"
+        : "条件に一致する予定がありません";
+
+    return;
+  }
+
+  let activeEvents = [];
+
+  // イベントカード作成
+  filtered.forEach(event => {
+
+    const start = toMinutes(event.start);
+    const end = toMinutes(event.end);
+
+    const isActive =
+      selectedTime >= start &&
+      selectedTime < end;
+
+    const isPast =
+      selectedTime >= end;
+
+    if (isActive) {
+      activeEvents.push(event);
+    }
+
+    const typeName =
+      event.type === "live"
+        ? "🎤 LIVE"
+        : event.type === "tokuten"
+          ? "🎁 特典会"
+          : event.type;
+
+    const statusText = isActive
+      ? "● 開催中"
+      : isPast
+        ? "✓ 終了"
+        : "○ 開始前";
+
+    const card = document.createElement("div");
+
+    card.className =
+      "event" +
+      (isActive ? " active" : "") +
+      (isPast ? " past" : "");
+
+    card.innerHTML = `
+      <div class="event-top">
+        <div class="artist"></div>
+
+        <span class="tag ${
+          event.type === "tokuten" ? "tokuten" : ""
+        }">
+          ${typeName}
+        </span>
+      </div>
+
+      <div class="event-time">
+        ${event.start} - ${event.end}
+      </div>
+
+      <div class="stage"></div>
+
+      <div class="status">${statusText}</div>
+    `;
+
+    card.querySelector(".artist").textContent =
+      event.artist;
+
+    card.querySelector(".stage").textContent =
+      "📍 " + event.stage;
+
+    eventList.appendChild(card);
+
+  });
+
+  // =================================
+  // 現在の時間帯の案内
+  // =================================
+
+  if (activeEvents.length > 0) {
+
+    timeSummary.textContent =
+      "現在開催中：" +
+      activeEvents.map(e => e.artist).join("、");
+
+  } else {
+
+    const nextEvent = filtered.find(
+      e => toMinutes(e.start) > selectedTime
+    );
+
+    timeSummary.textContent = nextEvent
+      ? `次の予定：${nextEvent.artist} ${nextEvent.start}〜`
+      : "この時間以降の予定はありません。";
+
+  }
+
+}
+
+// ===================================
+// 初期起動
+// ===================================
+
+// 現在時刻を設定
+setTime(getCurrentMinutes());
+
+// JSON読み込み
+loadSchedule();
+</script>
+</body>
+</html>
